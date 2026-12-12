@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """
-detect.py - a five-check panel that scores how machine-written a draft looks.
+detect.py - cinq critères qui notent à quel point un brouillon a l'air écrit
+par une machine. Version française.
 
-What this is:  five local heuristics modelled on the signals public AI
-detectors actually measure - sentence-length variation, concreteness, stock
-vocabulary, typographic fingerprint, and voice. Every score is computed on
-your machine from the text alone. Nothing is uploaded.
+Ce que c'est :  cinq heuristiques locales calquées sur les signaux que les
+détecteurs d'IA publics mesurent vraiment : variation de longueur des
+phrases, concret, vocabulaire tout fait, empreinte typographique et voix.
+Tout est calculé sur ta machine à partir du texte seul. Rien n'est envoyé.
 
-What this is NOT:  GPTZero, Originality, Copyleaks, Winston or Turnitin.
-It does not call their APIs and it cannot promise their verdict. It catches
-the things they all key on, which is why fixing them tends to move their
-numbers too - but the only honest claim is the one on this line.
+Ce que ce n'est PAS :  GPTZero, Originality, Copyleaks, Winston ou Compilatio.
+Il n'appelle pas leurs API et ne peut pas promettre leur verdict. Il repère
+ce sur quoi ils s'appuient tous, ce qui fait que corriger ces points fait
+souvent bouger leurs scores aussi.
 
-Each check returns a HUMAN score from 0 to 100. Higher is better.
+Adaptations au français : la « voix » compte les marques d'oral (ça, on,
+y a, t'as, du coup...) à la place des contractions anglaises ; l'apostrophe
+courbe ’ n'est pas comptée comme signe machine parce que le clavier iPhone la
+produit tout seul.
 
-Usage
+Chaque critère renvoie un score HUMAIN de 0 à 100. Plus c'est haut, mieux c'est.
+
+Utilisation
   python3 detect.py draft.txt
   pbpaste | python3 detect.py -
   python3 detect.py draft.txt --json
@@ -33,11 +39,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEX = os.path.join(HERE, "slop.json")
 
 SENT_RE = re.compile(r"[^.!?\n]+[.!?]*")
-WORD_RE = re.compile(r"[A-Za-z']+")
-CONTRACTIONS = re.compile(r"\b\w+'(?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
-PRONOUNS = re.compile(r"\b(i|me|my|mine|we|us|our|you|your)\b", re.IGNORECASE)
-NUMBERS = re.compile(r"\b\d[\d,.]*%?\b|\$\d")
-PROPER = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
+WORD_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ'’]+")
+# Marques d'oral : c'est ce qui sépare un texte dit d'un texte rédigé.
+ORAL = re.compile(
+    r"\b(?:ça|on|y a|y'a|t'as|t'es|j'sais|chais|bah|ben|bref|genre|du coup|en vrai"
+    r"|franchement|perso|trop|grave|carrément|ouais|ok|hyper|truc|trucs|super)\b"
+    r"|\bc'est pas\b|\bj'ai pas\b|\bje sais pas\b|\bil faut pas\b"
+    r"|\b\w+'(?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
+PRONOUNS = re.compile(
+    r"\b(?:je|moi|mon|ma|mes|me|on|nous|notre|nos|tu|toi|te|ton|ta|tes|vous|votre|vos"
+    r"|i|me|my|mine|we|us|our|you|your)\b|\b[jmt]['’]", re.IGNORECASE)
+NUMBERS = re.compile(r"\b\d[\d,.]*\s?%?|[$€£]\s?\d|\d\s?€")
+PROPER = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-ZÀ-ÖØ-ÞŒÆ][a-zß-öø-ÿœæ]{2,}\b", re.MULTILINE)
+
+
+def lex_pattern(find):
+    body = re.escape(find).replace(r"\ ", r"\s+").replace("'", "['’]")
+    head = r"\b" if find[:1].isalnum() else ""
+    tail = r"\b" if find[-1:].isalnum() else ""
+    return re.compile(head + body + tail, re.IGNORECASE)
 
 
 def clamp(n):
@@ -60,71 +80,71 @@ def words(text):
 
 
 def check_burstiness(text):
-    """Humans vary sentence length hard. Models write even."""
+    """Les humains varient beaucoup la longueur des phrases. Les modèles écrivent régulier."""
     lens = [len(s.split()) for s in sentences(text)]
     if len(lens) < 4:
-        return 50.0, "too short to judge"
+        return 50.0, "trop court pour juger"
     mean = statistics.mean(lens)
     cv = statistics.pstdev(lens) / mean if mean else 0
     score = scale(cv, human=0.70, machine=0.22)
-    return score, f"variation {cv:.2f} across {len(lens)} sentences (want 0.55+)"
+    return score, f"variation {cv:.2f} sur {len(lens)} phrases (viser 0,55+)"
 
 
 def check_specificity(text):
-    """Numbers, names and concrete nouns. Slop is abstract."""
+    """Chiffres, noms, choses concrètes. Le texte IA est abstrait."""
     w = words(text)
     if len(w) < 25:
-        return 50.0, "too short to judge"
+        return 50.0, "trop court pour juger"
     per100 = 100 / len(w)
     hits = len(NUMBERS.findall(text)) + len(set(PROPER.findall(text)))
     density = hits * per100
     score = scale(density, human=6.0, machine=0.5)
-    return score, f"{hits} concrete markers, {density:.1f} per 100 words (want 4+)"
+    return score, f"{hits} éléments concrets, {density:.1f} pour 100 mots (viser 4+)"
 
 
 def check_slop(text, lex):
-    """Stock vocabulary density against the lexicon."""
+    """Densité de vocabulaire tout fait, d'après le lexique."""
     w = words(text)
     if not w:
-        return 50.0, "empty"
+        return 50.0, "vide"
     hits, found = 0, []
     for entry in lex["words"] + lex["phrases"]:
-        pattern = re.compile(r"\b" + re.escape(entry["find"]).replace(r"\ ", r"\s+") + r"\b",
-                             re.IGNORECASE)
+        pattern = lex_pattern(entry["find"])
         n = len(pattern.findall(text))
         if n:
             hits += n
             found.append(entry["find"])
     density = hits * 100 / len(w)
     score = scale(density, human=0.0, machine=4.0)
-    detail = f"{hits} stock terms, {density:.1f} per 100 words"
+    detail = f"{hits} termes tout faits, {density:.1f} pour 100 mots"
     if found:
         detail += " (" + ", ".join(sorted(found)[:4]) + (", ..." if len(found) > 4 else "") + ")"
     return score, detail
 
 
 def check_fingerprint(text):
-    """Characters a phone keyboard does not produce."""
+    """Les caractères qu'un clavier de téléphone ne produit pas."""
     invisible = sum(1 for c in text if unicodedata.category(c) == "Cf")
     em = text.count("—")
-    curly = sum(text.count(c) for c in "‘’“”")
+    curly = sum(text.count(c) for c in "‘“”")          # ’ exclu : l'iPhone le met seul
+    guill = sum(text.count(c) for c in "«»")
     ellip = text.count("…")
-    nbsp = sum(text.count(c) for c in "   ")
-    total = invisible * 4 + em * 2 + curly + ellip + nbsp
+    nbsp = sum(text.count(c) for c in "\u00a0\u202f\u2009")
+    total = invisible * 4 + em * 2 + curly + guill * 0.5 + ellip + nbsp
     per1k = total * 1000 / max(len(text), 1)
     score = scale(per1k, human=0.0, machine=12.0)
-    detail = (f"{invisible} invisible, {em} em dash, {curly} curly quote, "
-              f"{ellip} ellipsis, {nbsp} hard space")
+    detail = (f"{invisible} invisible(s), {em} tiret(s) cadratin, {curly + guill} guillemet(s) typo, "
+              f"{ellip} points de suspension, {nbsp} espace(s) insécable(s)")
     return score, detail
 
 
 def check_voice(text, lex):
-    """Contractions, person, and the shapes models default to."""
+    """Marques d'oral, personnes, et les formes par défaut des modèles."""
     w = words(text)
     if len(w) < 25:
-        return 50.0, "too short to judge"
+        return 50.0, "trop court pour juger"
     per100 = 100 / len(w)
-    contractions = len(CONTRACTIONS.findall(text)) * per100
+    contractions = len(ORAL.findall(text)) * per100
     person = len(PRONOUNS.findall(text)) * per100
     tells = 0
     names = []
@@ -143,29 +163,29 @@ def check_voice(text, lex):
              + clamp(100 - tells * 22) * 0.30)
     if uniform:
         score -= 12
-        names.append("uniform-bullets")
-    detail = (f"{contractions:.1f} contractions, {person:.1f} personal pronouns "
-              f"per 100 words, {tells} structural tell(s)")
+        names.append("puces-uniformes")
+    detail = (f"{contractions:.1f} marques d'oral, {person:.1f} pronoms personnels "
+              f"pour 100 mots, {tells} tic(s) de structure")
     if names:
         detail += " [" + ", ".join(names[:4]) + "]"
     return clamp(score), detail
 
 
-CHECKS = ["BURSTINESS", "SPECIFICITY", "SLOP DENSITY", "FINGERPRINT", "VOICE"]
+CHECKS = ["RYTHME", "CONCRET", "LEXIQUE IA", "TYPOGRAPHIE", "VOIX"]
 
 
 def run(text, lex):
     results = {}
-    results["BURSTINESS"] = check_burstiness(text)
-    results["SPECIFICITY"] = check_specificity(text)
-    results["SLOP DENSITY"] = check_slop(text, lex)
-    results["FINGERPRINT"] = check_fingerprint(text)
-    results["VOICE"] = check_voice(text, lex)
+    results["RYTHME"] = check_burstiness(text)
+    results["CONCRET"] = check_specificity(text)
+    results["LEXIQUE IA"] = check_slop(text, lex)
+    results["TYPOGRAPHIE"] = check_fingerprint(text)
+    results["VOIX"] = check_voice(text, lex)
     scores = [results[c][0] for c in CHECKS]
     # The weakest check drags the verdict: a detector only needs one signal.
     overall = statistics.mean(scores) * 0.6 + min(scores) * 0.4
-    verdict = "PASS" if overall >= 70 and min(scores) >= 55 else (
-        "REVIEW" if overall >= 50 else "FLAGGED")
+    verdict = "HUMAIN" if overall >= 70 and min(scores) >= 55 else (
+        "À REVOIR" if overall >= 50 else "REPÉRÉ")
     return results, overall, verdict
 
 
@@ -175,7 +195,7 @@ def bar(score, width=24):
 
 
 def render(results, overall, verdict, label=None, out=sys.stdout):
-    title = "AI DETECTION PANEL" + (f"  -  {label}" if label else "")
+    title = "DÉTECTION IA" + (f"  -  {label}" if label else "")
     print("\n" + title, file=out)
     print("=" * max(len(title), 62), file=out)
     for name in CHECKS:
@@ -183,17 +203,17 @@ def render(results, overall, verdict, label=None, out=sys.stdout):
         print(f"  {name:<13} {bar(score)} {score:5.1f}", file=out)
         print(f"  {'':<13} {detail}", file=out)
     print("-" * 62, file=out)
-    print(f"  {'HUMAN SCORE':<13} {bar(overall)} {overall:5.1f}   {verdict}", file=out)
-    if verdict != "PASS":
+    print(f"  {'SCORE HUMAIN':<13} {bar(overall)} {overall:5.1f}   {verdict}", file=out)
+    if verdict != "HUMAIN":
         weakest = min(CHECKS, key=lambda c: results[c][0])
-        print(f"\n  Weakest signal: {weakest}. Fix that first.", file=out)
+        print(f"\n  Signal le plus faible : {weakest}. Corrige-le en premier.", file=out)
     print("", file=out)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Score how machine-written a draft looks.")
-    ap.add_argument("input", nargs="?", default="-", help="file, or - for stdin")
-    ap.add_argument("compare", nargs="?", help="second file, to show before/after")
+    ap = argparse.ArgumentParser(description="Note à quel point un brouillon a l'air écrit par une machine.")
+    ap.add_argument("input", nargs="?", default="-", help="fichier, ou - pour stdin")
+    ap.add_argument("compare", nargs="?", help="second fichier, pour un avant/après")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--lexicon", default=LEX)
     args = ap.parse_args()
@@ -216,7 +236,7 @@ def main():
         })
 
     if args.json:
-        print(json.dumps(payload if args.compare else payload[0], indent=2))
+        print(json.dumps(payload if args.compare else payload[0], indent=2, ensure_ascii=False))
         return
 
     for (name, text), p in zip(targets, payload):
@@ -228,7 +248,7 @@ def main():
         print(f"  {a['human_score']:.1f} {a['verdict']}  ->  "
               f"{b['human_score']:.1f} {b['verdict']}   ({delta:+.1f})\n")
 
-    sys.exit(0 if payload[-1]["verdict"] == "PASS" else 1)
+    sys.exit(0 if payload[-1]["verdict"] == "HUMAIN" else 1)
 
 
 if __name__ == "__main__":

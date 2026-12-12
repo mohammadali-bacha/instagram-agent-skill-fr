@@ -1,178 +1,195 @@
 ---
 name: ig-viral
 description: >-
-  Go and find the reels that are actually working right now in the user's
-  niche, rank them by how far each beat its own account, name the hook formula
-  each one used, and turn that into a swipe file they can shoot from. Use when
-  the user says "find viral videos", "what's working right now", "what are
-  people posting in my niche", "reverse engineer this account", "build me a
-  swipe file", "why is this reel doing numbers", or asks what to make next and
-  has no evidence to answer with.
+  Va chercher les reels qui marchent vraiment en ce moment dans la niche de
+  l'utilisateur, les classe selon à quel point chacun a battu son propre
+  compte, nomme la formule de hook utilisée et en fait un swipe file prêt à
+  tourner. À utiliser quand l'utilisateur dit « trouve des vidéos virales »,
+  « qu'est-ce qui marche en ce moment », « qu'est-ce que les gens postent dans
+  ma niche », « décortique ce compte », « fais-moi un swipe file », « pourquoi
+  ce reel cartonne », ou demande quoi faire ensuite sans avoir de preuve pour
+  répondre.
 ---
 
 # ig-viral
 
-The research skill. Everything else in this pack writes; this one goes and
-looks. Run it monthly, not daily. Formulas last a season.
+La skill de recherche. Toutes les autres skills du pack écrivent ; celle-ci va
+regarder. Lance-la une fois par mois, pas tous les jours. Une formule tient une
+saison.
 
-One tool lives in this folder and it runs:
+Un outil est dans ce dossier et il tourne :
 
 ```bash
-python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+python3 swipe.py collecte.tsv --out ~/.claude/instagram/swipe.md
 ```
 
-## The one idea that makes this worth doing
+## L'idée qui rend tout ça utile
 
-**Raw views are not evidence.** An account with two million followers doing
-400,000 views had a quiet Tuesday. An account with four thousand followers
-doing 400,000 views found something, and that something is copyable.
+**Les vues brutes ne prouvent rien.** Un compte à deux millions d'abonnés qui
+fait 400 000 vues a eu un mardi calme. Un compte à quatre mille abonnés qui
+fait 400 000 vues a trouvé quelque chose, et ce quelque chose se reproduit.
 
-So everything here ranks on the **outlier multiple**: views divided by that
-account's own recent median. Anything above 3x is a signal. Anything below 1.5x
-is that account's normal day and it teaches you nothing, no matter how big the
-number looks.
+Donc tout ici est classé sur le **multiple de surperformance** : les vues
+divisées par la médiane récente du compte. Au-dessus de 3x, c'est un signal.
+Sous 1,5x, c'est une journée normale pour ce compte et ça ne t'apprend rien,
+même si le chiffre a l'air énorme.
 
-Collect accounts **within about 10x of the user's own size**. A formula that
-works at 2M followers often works because it is at 2M followers.
+Collecte des comptes **à environ 10x maximum de la taille de l'utilisateur**.
+Une formule qui marche à 2 M d'abonnés marche souvent parce que le compte a
+2 M d'abonnés.
 
-## Step 1: pick the accounts
+## Étape 1 : choisir les comptes
 
-Ask the user for 6 to 12 accounts, or propose them and get approval:
+Demande 6 à 12 comptes à l'utilisateur, ou propose-les et fais-les valider :
 
-- **4 direct** - same niche, same offer, slightly ahead.
-- **4 adjacent** - different niche, same audience. This is where formats get
-  borrowed from before anybody in the niche has them.
-- **2 to 4 outsized** - much bigger accounts, for format only, never for
-  cadence or tone.
+- **4 directs** : même niche, même offre, un peu en avance.
+- **4 voisins** : autre niche, même audience. C'est là qu'on emprunte des
+  formats avant que quiconque dans la niche ne les ait.
+- **2 à 4 très gros** : comptes bien plus grands, pour le format seulement,
+  jamais pour le rythme de publication ou le ton.
 
-Also ask them to open their own **Saved collection**. It is the fastest and
-most relevant corpus that exists and it is already filtered by their taste.
+Pour une niche francophone, mélange des comptes français, belges, suisses et
+québécois : le marché est plus petit qu'en anglais, et les formats anglophones
+qui marchent arrivent souvent en France avec quelques mois de retard. Un format
+qui cartonne en anglais et que personne n'a encore fait en français, c'est une
+opportunité ; dis-le à l'utilisateur.
 
-## Step 2: go and look
+Demande-lui aussi d'ouvrir ses propres **Enregistrements**. C'est le corpus le
+plus rapide et le plus pertinent qui existe, et il est déjà filtré par ses
+goûts.
 
-Use whatever browsing tool this session actually has: an in-app browser, a
-browser extension connected to the user's own Chrome, or a computer-use tool.
-There is no API for this and there does not need to be, because the volume is
-small enough to read.
+## Étape 2 : aller regarder
 
-**Rules that are not negotiable:**
+Utilise l'outil de navigation que cette session a vraiment : un navigateur
+intégré, une extension connectée au Chrome de l'utilisateur, ou un outil de
+contrôle de l'ordinateur. Il n'y a pas d'API pour ça et il n'en faut pas : le
+volume est assez petit pour être lu.
 
-- **Never log into Instagram on the user's behalf and never ask for a
-  password.** If a page needs a login, the user is the one who is already
-  logged in. Drive their browser with them present, or ask them to paste.
-- **This is reading, not scraping.** Ten accounts, a dozen reels each, at human
-  speed. Automated collection at volume violates Instagram's Terms of Use and
-  gets accounts action-blocked. Do not build a crawler, do not use a scraping
-  service, and do not loop this in the background.
-- **Copy the formula, never the video.** The hook shape, the structure, the
-  length, the pattern of cuts. Not their script, not their voice, not their
-  edit. Attribute every row in the swipe file to the account it came from.
+**Règles non négociables :**
 
-**What to capture per reel**, in the creator's own words:
+- **Ne te connecte jamais à Instagram à la place de l'utilisateur et ne
+  demande jamais de mot de passe.** Si une page demande une connexion, c'est
+  l'utilisateur qui est déjà connecté. Pilote son navigateur en sa présence,
+  ou demande-lui de coller les infos.
+- **C'est de la lecture, pas du scraping.** Dix comptes, une douzaine de reels
+  chacun, à vitesse humaine. La collecte automatisée en volume viole les
+  conditions d'utilisation d'Instagram et fait bloquer les comptes. Ne
+  construis pas de robot, n'utilise pas de service de scraping, et ne fais pas
+  tourner ça en arrière-plan.
+- **Copie la formule, jamais la vidéo.** La forme du hook, la structure, la
+  durée, le rythme des coupes. Pas leur script, pas leur voix, pas leur
+  montage. Attribue chaque ligne du swipe file au compte d'où elle vient.
 
-| field | notes |
+**Ce qu'il faut noter pour chaque reel**, avec les mots du créateur :
+
+| champ | notes |
 | --- | --- |
-| account | handle |
-| followers | from the profile |
-| median | eyeball the last 12 reels and take the middle view count |
-| views | this reel |
-| hook | the first line, spoken or on screen, verbatim including bad grammar |
-| on-screen | the first text card, if different |
-| length | seconds |
-| cta | what they asked for at the end |
+| compte | le @ |
+| abonnes | depuis le profil |
+| mediane | regarde les 12 derniers reels et prends le nombre de vues du milieu |
+| vues | ce reel |
+| hook | la première phrase, dite ou à l'écran, mot pour mot, fautes comprises |
+| écran | le premier carton de texte, s'il est différent |
+| durée | en secondes |
+| cta | ce qu'ils demandent à la fin |
 
-Median is the important one. Without it you are back to ranking by follower
-count, which is the thing this skill exists to stop.
+La médiane est la plus importante. Sans elle, on revient à classer par nombre
+d'abonnés, et c'est exactement ce que cette skill existe pour éviter.
 
-**When Instagram will not show you enough:** the same hook grammar runs on
-YouTube Shorts, where view counts and transcripts are public and no login is
-involved. It is a legitimate second corpus, and the spoken hook is easier to
-get:
+**Quand Instagram n'en montre pas assez :** la même grammaire de hook tourne
+sur YouTube Shorts, où les vues et les transcriptions sont publiques et sans
+connexion. C'est un second corpus légitime, et le hook parlé y est plus facile
+à récupérer :
 
 ```bash
-# view counts for a channel's shorts
+# vues des shorts d'une chaîne
 python3 -m yt_dlp --flat-playlist --playlist-end 40 -J \
-  "https://www.youtube.com/@HANDLE/shorts" > channel.json
+  "https://www.youtube.com/@CHAINE/shorts" > chaine.json
 
-# the spoken first line of one short, from its auto-captions
-python3 -m yt_dlp --skip-download --write-auto-subs --sub-langs "en.*" \
-  --sub-format json3 -o hook "https://www.youtube.com/watch?v=VIDEO_ID"
+# la première phrase dite d'un short, depuis ses sous-titres auto
+python3 -m yt_dlp --skip-download --write-auto-subs --sub-langs "fr.*" \
+  --sub-format json3 -o hook "https://www.youtube.com/watch?v=ID_VIDEO"
 ```
 
-Take every caption word with a timestamp under 3.0 seconds. That is the hook,
-as said, not as written.
+Prends tous les mots des sous-titres avec un horodatage sous 3,0 secondes.
+C'est le hook tel qu'il est dit, pas tel qu'il est écrit. Pour une chaîne
+anglophone, remplace `fr.*` par `en.*`.
 
-## Step 3: rank it
+## Étape 3 : classer
 
-Fill a tab-separated file with a header row and run the script:
+Remplis un fichier séparé par des tabulations, avec une ligne d'en-tête
+(colonnes en français ou en anglais), et lance le script :
 
 ```
-account	followers	median	views	hook
-@someone	48000	11000	412000	nobody tells you your first 30 reels are supposed to flop
+compte	abonnes	mediane	vues	hook
+@quelquun	48000	11000	412000	personne te dit que tes 30 premiers reels sont censés floper
 ```
 
 ```bash
-python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+python3 swipe.py collecte.tsv --out ~/.claude/instagram/swipe.md
 ```
 
-It computes the outlier multiple, names the hook formula using the same 26
-formulas `/ig-reel` writes from, scores each hook with `hookscore.py`, and
-prints what separates the top third from the bottom third.
+Il calcule le multiple de surperformance, nomme la formule de hook avec les
+mêmes 26 formules que `/ig-reel` (reconnues en français et en anglais), note
+chaque hook avec `hookscore.py`, et affiche ce qui sépare le tiers du haut du
+tiers du bas.
 
-## Step 4: say what it means, carefully
+## Étape 4 : dire ce que ça signifie, prudemment
 
-Report three things and no more:
+Rapporte trois choses, pas plus :
 
-1. **Which formulas over-index** in the top third, with counts. Two formulas
-   appearing four times each across six accounts is a finding. One appearing
-   twice is not.
-2. **What the top third have in common structurally** that the bottom third do
-   not: hook length, whether the payoff is visual, whether the first frame
-   moves, where the ask is.
-3. **The unclassified rows.** Every hook the classifier could not name is
-   either noise or a formula that is not in `hooks.json` yet. Read them by
-   hand. This is the most valuable column in the output and it is the reason
-   the script prints the count.
+1. **Les formules surreprésentées** dans le tiers du haut, avec les comptes.
+   Deux formules qui apparaissent quatre fois chacune sur six comptes, c'est
+   un résultat. Une qui apparaît deux fois, non.
+2. **Ce que le tiers du haut a en commun dans sa structure** et que le tiers
+   du bas n'a pas : longueur du hook, résultat visuel ou non, première image
+   en mouvement ou non, place de la demande.
+3. **Les lignes non classées.** Chaque hook que le script n'a pas su nommer
+   est soit du bruit, soit une formule qui n'est pas encore dans `hooks.json`.
+   Lis-les à la main. C'est la colonne la plus précieuse du résultat, et c'est
+   pour ça que le script en affiche le nombre.
 
-Then state the sample size and the confidence in plain words. Forty reels
-across six accounts supports a claim. Twelve does not, and saying so is the
-difference between research and horoscopes.
+Puis donne la taille de l'échantillon et le niveau de confiance en mots
+simples. Quarante reels sur six comptes appuient une affirmation. Douze, non,
+et le dire, c'est la différence entre de la recherche et un horoscope.
 
-## Step 5: turn it into something to shoot
+## Étape 5 : en faire quelque chose à tourner
 
-For the top three formulas, write **the user's version**: their own story,
-their own number, in the shape that is working. Hand each one to `/ig-reel`
-with the formula id already chosen.
+Pour les trois meilleures formules, écris **la version de l'utilisateur** : sa
+propre histoire, son propre chiffre, dans la forme qui marche. Passe chacune à
+`/ig-reel` avec le numéro de formule déjà choisi.
 
-Never hand back "make a reel like this one". Hand back a hook line they could
-say tomorrow.
+Ne rends jamais « fais un reel comme celui-là ». Rends une phrase de hook qu'il
+pourrait dire demain.
 
-## Output
+## Résultat
 
 ```
-SWIPE  ·  38 reels  ·  7 accounts  ·  baseline: account median
+SWIPE  ·  38 reels  ·  7 comptes  ·  référence : médiane du compte
 
-OUTLIERS (above 3x)
-  38.4x  hook 86  #3  Nobody Tells You   @acct_a    412,000  (median 10,700)
-  11.2x  hook 79  #9  The Steal          @acct_c    180,000  (median 16,100)
+SURPERFORMANCES (au-dessus de 3x)
+  38,4x  hook 86  #3  Personne ne te le dit   @compte_a   412 000  (médiane 10 700)
+  11,2x  hook 79  #9  Le vol autorisé         @compte_c   180 000  (médiane 16 100)
   ...
 
-WHAT IS OVER-INDEXING
-  #3 Nobody Tells You   x5 in the top third, 0 in the bottom
-  #2 Negative Command   x4
-  median hook length    8 words up top, 19 at the bottom
+CE QUI EST SURREPRÉSENTÉ
+  #3 Personne ne te le dit   x5 dans le tiers du haut, 0 en bas
+  #2 L'ordre négatif         x4
+  longueur médiane du hook   9 mots en haut, 21 en bas
 
-UNCLASSIFIED (6)
-  Two of these are the same shape and it is not in hooks.json: a hook that
-  opens on someone else's comment read out loud. Worth adding.
+NON CLASSÉS (6)
+  Deux d'entre eux ont la même forme et elle n'est pas dans hooks.json : un
+  hook qui commence par lire à voix haute le commentaire de quelqu'un.
+  À ajouter.
 
-YOUR VERSION
-  #3  "Nobody tells you the first 20 proposals are supposed to lose."
+TA VERSION
+  #3  « Personne te dit que tes 20 premiers devis sont censés être refusés. »
   ...
 ```
 
-Write the swipe file to `~/.claude/instagram/swipe.md`. `/ig-reel` and
-`/ig-plan` both read it, which is the point: after this runs once, the rest of
-the pack is working from the user's own evidence instead of from defaults.
+Écris le swipe file dans `~/.claude/instagram/swipe.md`. `/ig-reel` et
+`/ig-plan` le lisent tous les deux, c'est tout l'intérêt : après un premier
+passage, le reste du pack travaille sur les preuves de l'utilisateur au lieu
+des valeurs par défaut.
 
-Nothing is posted, followed, liked or messaged by this skill. It reads.
+Cette skill ne publie, ne suit, n'aime et n'envoie rien. Elle lit.

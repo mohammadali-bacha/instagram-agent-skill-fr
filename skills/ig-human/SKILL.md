@@ -1,111 +1,137 @@
 ---
 name: ig-human
 description: >-
-  Strip the machine fingerprint out of any draft - em dashes, AI slop words,
-  invisible watermark characters - and score it against a five-check detection
-  panel before it goes out. Use whenever text needs to sound human, when the
-  user says humanize, "does this sound like AI", "remove the em dashes",
-  "de-slop this", "this sounds like ChatGPT", or before any caption, script,
-  comment, reply or DM is shown to the user.
+  Retire l'empreinte « machine » de n'importe quel brouillon en français :
+  tirets cadratins, mots typiques de l'IA, caractères invisibles, puis le note
+  avec cinq critères de détection avant publication. À utiliser dès qu'un
+  texte doit sonner humain, quand l'utilisateur dit « humanise », « ça fait
+  IA ? », « enlève les tirets », « ça sonne ChatGPT », ou avant de montrer à
+  l'utilisateur une légende, un script, un commentaire, une réponse ou un DM.
 ---
 
 # ig-human
 
-Two tools live in this folder and they both actually run. Use them. Do not
-eyeball this.
+Deux outils sont dans ce dossier et ils tournent vraiment. Utilise-les. Ne
+juge pas à l'œil.
 
 ```bash
-python3 humanize.py draft.txt --report        # clean it, show what changed
-python3 detect.py draft.txt                    # score it, five checks
-python3 detect.py before.txt after.txt         # prove the delta
+python3 humanize.py brouillon.txt --report       # nettoie, montre ce qui a changé
+python3 detect.py brouillon.txt                   # note sur cinq critères
+python3 detect.py avant.txt apres.txt             # prouve l'écart
 ```
 
-Both read `slop.json`: 154 stock words and phrases with plain-English
-replacements, 18 invisible character classes, 11 typographic substitutions and
-16 structural tells. The last block of each list is Instagram-specific, the
-vocabulary that only shows up in captions and voiceovers. It is meant to be
-edited. If the user has a word they always use that the lexicon strips, take it
-out of the file.
+Les deux lisent `slop.json`, version française : environ 260 mots et
+expressions typiques du français « écrit par une IA » avec leurs remplacements
+simples (formes masculines, féminines et plurielles listées à part pour que
+l'accord reste juste), 18 familles de caractères invisibles, 13 substitutions
+typographiques et 16 tics de structure. Le dernier bloc de chaque liste est
+propre à Instagram. Le fichier est fait pour être modifié : si l'utilisateur a
+un mot qu'il emploie vraiment et que le lexique retire, enlève-le du fichier.
 
-## Why this matters more on Instagram than it looks
+## Pourquoi ça compte plus sur Instagram qu'il n'y paraît
 
-Captions are short and scripts get said out loud. A written-sounding line in a
-600-character caption is a larger share of the text than the same line in an
-essay, and a voiceover that nobody could say naturally is obvious in the first
-take. The tell here is not a detector flagging the post. The tell is a person
-scrolling past something that reads like a brand, or a creator stumbling over
-their own script.
+Les légendes sont courtes et les scripts sont dits à voix haute. Une phrase qui
+sonne écrite pèse plus lourd dans une légende de 600 caractères que dans un
+article, et une voix off que personne ne pourrait dire naturellement s'entend
+dès la première prise. Le vrai signal, ce n'est pas un détecteur qui repère le
+post. C'est quelqu'un qui fait défiler parce que ça sonne comme une marque, ou
+un créateur qui bute sur son propre script.
 
-## What gets fixed automatically
+Le français écrit par une IA a ses propres tics, différents de l'anglais :
+« véritable levier », « il est crucial de », « dans un monde où », « en
+constante évolution », « en somme », « plonger dans », et les anglicismes
+traduits mot à mot (« à la fin de la journée », « game changer »). Le lexique
+les vise en priorité.
 
-**1. Invisible characters.** Zero-width spaces and joiners, word joiners, soft
-hyphens, byte-order marks, Unicode tag characters, invisible separators,
-non-breaking and narrow spaces. A keyboard does not produce these. They survive
-copy-paste, they are invisible in every editor, and they are the most
-mechanical thing in generated text. `humanize.py` deletes every one, including
-any remaining Unicode format character it does not have a name for.
+## Ce qui est corrigé automatiquement
 
-**2. Typography.** Em dash to comma, en dash to hyphen, curly quotes to
-straight, ellipsis to three dots, bullet character to hyphen. The em dash pass
-is the one that matters: it collapses the dash to a comma and then cleans up
-the double punctuation and orphaned periods that leaves behind.
+**1. Les caractères invisibles.** Espaces de largeur nulle, liants, traits
+d'union conditionnels, BOM, caractères « tag » Unicode, séparateurs
+invisibles, espaces insécables et fines. Un clavier de téléphone ne les
+produit pas. Ils survivent au copier-coller, sont invisibles dans tous les
+éditeurs, et sont la trace la plus mécanique d'un texte généré.
+`humanize.py` les supprime tous.
 
-**3. The slop lexicon.** delve, leverage, robust, seamless, crucial, testament
-to, "in today's fast-paced world", plus the Instagram block: "stop scrolling",
-"in today's video", "follow for more", "tag someone who needs this", "the
-algorithm loves", "run don't walk". Each swapped for a plain word or deleted,
-with capitalisation preserved and URLs left untouched.
+**2. La typographie.** Tiret cadratin vers virgule, demi-cadratin vers trait
+d'union, guillemets « » et courbes vers droits, points de suspension vers trois
+points, puce vers tiret. Le tiret cadratin est celui qui compte. Les espaces
+devant `; : ! ?` sont gardées : c'est la typographie française, pas une trace
+de machine.
 
-## What does NOT get fixed automatically
+**3. Le lexique IA.** « tirer parti de », « crucial », « véritable »,
+« incontournable », « en outre », « il est important de noter que », « dans un
+monde où », plus le bloc Instagram : « arrête de scroller », « dans cette
+vidéo je vais te montrer », « abonne-toi pour plus », « identifie quelqu'un
+qui », « l'algorithme adore ». Chacun est remplacé par un mot simple ou
+supprimé, en gardant les majuscules et sans toucher aux liens.
 
-Structural tells get **flagged, not rewritten**, because changing the shape of
-a sentence needs judgement:
+Relis toujours le texte nettoyé : un remplacement automatique peut casser une
+phrase (« un témoignage de client » est légitime, « au cœur de » peut l'être
+aussi). Si c'est le cas, corrige la phrase à la main plutôt que de garder le
+mot d'origine.
 
-- "It's not just X, it's Y" and "not only X but also Y"
-- Rule-of-three triads
-- Rhetorical one-word question lines: "The result?"
-- The video preamble: "in this video I'm going to show you"
-- Emoji bullet lists
-- Three or more shouted words in a row
-- Hashtag walls
-- Reflex bait: "follow for more", "tag someone who", "double tap if"
+## Ce qui n'est PAS corrigé automatiquement
 
-That list is your job. Rewrite each flagged line by hand, keeping the meaning,
-then re-run `detect.py`. This is the part that moves the score from REVIEW to
-PASS, and it is the part a script cannot do.
+Les tics de structure sont **signalés, pas réécrits**, parce que changer la
+forme d'une phrase demande du jugement :
 
-## The five checks
+- « Ce n'est pas juste X, c'est Y » et « non seulement X, mais aussi Y »
+- « Il ne s'agit pas de X. Il s'agit de Y. »
+- Les triades en trois temps
+- Les lignes-questions de mise en scène : « Le résultat ? »
+- Le préambule vidéo : « dans cette vidéo je vais te montrer »
+- Les listes à puces en emoji
+- Trois mots ou plus en majuscules d'affilée
+- Les murs de hashtags
+- Les appâts réflexes : « abonne-toi pour plus », « identifie quelqu'un qui »,
+  « double-tape si », « qu'en pensez-vous ? »
 
-`detect.py` scores five signals 0-100, higher is more human:
+Cette liste, c'est ton travail. Réécris chaque ligne signalée à la main, en
+gardant le sens, puis relance `detect.py`. C'est ce qui fait passer le score
+de À REVOIR à HUMAIN, et c'est ce qu'un script ne peut pas faire.
 
-| check | what it measures | machine looks like |
+## Les cinq critères
+
+`detect.py` note cinq signaux de 0 à 100, plus c'est haut, plus c'est humain :
+
+| critère | ce qu'il mesure | ce qui fait machine |
 | --- | --- | --- |
-| BURSTINESS | sentence-length variation | every sentence the same length |
-| SPECIFICITY | numbers, names, concrete markers per 100 words | abstract nouns, no figures |
-| SLOP DENSITY | lexicon hits per 100 words | stock vocabulary |
-| FINGERPRINT | invisible chars, em dashes, curly quotes per 1k chars | typographically perfect |
-| VOICE | contractions, person, structural tells | no contractions, staged reveals |
+| RYTHME | variation de longueur des phrases | toutes les phrases de la même longueur |
+| CONCRET | chiffres, noms, éléments concrets pour 100 mots | noms abstraits, aucun chiffre |
+| LEXIQUE IA | occurrences du lexique pour 100 mots | vocabulaire tout fait |
+| TYPOGRAPHIE | invisibles, tirets cadratins, guillemets typo pour 1 000 caractères | typographie parfaite |
+| VOIX | marques d'oral (ça, on, y a, t'as, du coup...), pronoms, tics de structure | aucune marque d'oral, révélations mises en scène |
 
-The verdict weights the mean at 60% and the **weakest single check** at 40%,
-because one signal is enough. PASS needs an overall of 70+ with no check
-below 55.
+En français, il n'y a pas de contractions comme en anglais : le critère VOIX
+compte donc les marques d'oral. L'apostrophe courbe ’ n'est pas comptée comme
+trace machine, parce que le clavier iPhone la met tout seul.
 
-## Say this honestly
+Le verdict pondère la moyenne à 60 % et le **critère le plus faible** à 40 %,
+parce qu'un seul signal suffit. HUMAIN demande 70+ au global et aucun critère
+sous 55.
 
-These are five local heuristics modelled on the signals public detectors key
-on. They run entirely on the user's machine and nothing is uploaded. They are
-**not** GPTZero, Originality, Copyleaks, Winston or Turnitin, they do not call
-those APIs, and they cannot promise those verdicts. Fixing what they measure
-does tend to move those numbers, because they are measuring the same underlying
-things. That is the claim. Do not make a bigger one on the user's behalf, and
-do not tell a user their text is undetectable.
+## Dis-le honnêtement
 
-## Order of operations
+Ce sont cinq heuristiques locales calquées sur les signaux que les détecteurs
+publics utilisent. Elles tournent entièrement sur la machine de l'utilisateur
+et rien n'est envoyé. Ce ne sont **pas** GPTZero, Originality, Copyleaks,
+Winston ou Compilatio : elles n'appellent pas leurs API et ne peuvent pas
+promettre leur verdict. Corriger ce qu'elles mesurent fait souvent bouger ces
+scores, parce qu'elles mesurent la même chose au fond. C'est tout ce qu'on
+peut affirmer. N'affirme rien de plus à la place de l'utilisateur, et ne lui
+dis jamais que son texte est indétectable.
 
-1. `humanize.py draft.txt -o clean.txt --report`
-2. Read the structural flags. Rewrite those lines yourself.
-3. `detect.py draft.txt clean.txt` to show the before and after.
-4. If the verdict is not PASS, fix the weakest check named in the output and go
-   again. Two rounds is normal. Five means the draft was written by formula,
-   and the fix is a different draft, not more passes.
-5. Show the user the cleaned text and the score. Never the score alone.
+La version française du lexique n'a pas été calibrée sur un corpus mesuré
+comme la version anglaise d'origine : c'est un filtre solide, pas un
+instrument de mesure.
+
+## Ordre des opérations
+
+1. `humanize.py brouillon.txt -o propre.txt --report`
+2. Lis les tics de structure signalés. Réécris ces lignes toi-même.
+3. `detect.py brouillon.txt propre.txt` pour montrer l'avant / après.
+4. Si le verdict n'est pas HUMAIN, corrige le critère le plus faible indiqué et
+   recommence. Deux tours, c'est normal. Cinq, c'est que le brouillon a été
+   écrit à la formule, et la solution est un autre brouillon, pas plus de
+   passes.
+5. Montre à l'utilisateur le texte nettoyé et le score. Jamais le score seul.

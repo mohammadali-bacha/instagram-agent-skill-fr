@@ -1,13 +1,24 @@
 {
-  "name": "instagram-agent",
-  "description": "Thirteen Claude skills that run an Instagram account: Reels off 26 hook formulas with a scored hook and a timed beat sheet, a research skill that finds what is working in your niche and ranks it by outlier multiple, captions linted against the feed truncation, carousels, stories, profile score, weekly plan, comments, replies, DMs, repurposing, audits, and a humanizer that strips the AI fingerprint before anything ships.",
-  "version": "1.0.0",
+  "name": "instagram-agent-fr",
+  "description": "Treize skills Claude en français pour gérer un compte Instagram : Reels à partir de 26 formules de hook avec score et découpage minuté, recherche de ce qui marche dans ta niche classée par surperformance, légendes vérifiées contre la coupure du fil, carrousels, stories, score de profil, plan de la semaine, commentaires, réponses, DM, recyclage de contenus, audits, et un humaniseur calibré pour le français. Fork de Jake Schincariol.",
+  "version": "1.0.0-fr",
   "author": {
-    "name": "Jake Schincariol",
-    "url": "https://opusjake.ai"
+    "name": "Seenapse (Mohammad-Ali Bacha), d'après Jake Schincariol",
+    "url": "https://seenapse.io"
   },
-  "homepage": "https://github.com/Jakeschincariol/instagram-agent-skill",
-  "repository": "https://github.com/Jakeschincariol/instagram-agent-skill",
+  "homepage": "https://github.com/mohammadali-bacha/instagram-agent-skill-fr",
+  "repository": "https://github.com/mohammadali-bacha/instagram-agent-skill-fr",
   "license": "MIT",
-  "keywords": ["instagram", "reels", "content", "writing", "humanizer", "social", "marketing"]
+  "keywords": [
+    "instagram",
+    "reels",
+    "content",
+    "writing",
+    "humanizer",
+    "social",
+    "marketing",
+    "français",
+    "french",
+    "fr"
+  ]
 }

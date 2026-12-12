@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-beats.py - turn a Reel script into a timed beat sheet before you record it.
+beats.py - transforme un script de Reel en découpage minuté avant de tourner.
 
-Estimates how long each line takes to say, stacks them into timecodes, and
-flags the four things that kill a Reel in the edit: a hook that runs past the
-three-second mark, a beat long enough for the viewer to leave, a run of lines
-with nothing concrete in them, and a total length that does not match what you
-said you were making.
+Version française. Estime combien de temps prend chaque ligne à l'oral, les
+empile en timecodes, et signale les quatre choses qui tuent un Reel au
+montage : un hook qui dépasse les trois secondes, un plan assez long pour que
+le spectateur parte, une suite de lignes sans rien de concret, et une durée
+totale qui ne correspond pas à ce que tu voulais faire.
 
-The timings are an estimate from word count at a words-per-minute rate. They
-are close enough to plan an edit and not a substitute for recording it. Set
-your own rate with --wpm once you have timed yourself reading a script out
-loud: most people land between 150 and 200, and the default here is 165.
+Les durées sont une estimation à partir du nombre de mots et d'un débit en
+mots par minute. C'est assez précis pour préparer un montage, pas pour
+remplacer l'enregistrement. Règle ton propre débit avec --wpm une fois que tu
+t'es chronométré en lisant un script à voix haute : en français, la plupart
+des gens tombent entre 160 et 220, et la valeur par défaut ici est 180.
 
-Usage
+Utilisation
   python3 beats.py script.txt
   python3 beats.py script.txt --target 30
   python3 beats.py script.txt --wpm 185 --target 45
@@ -26,30 +27,45 @@ import json
 import re
 import sys
 
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+LETTERS = "A-Za-zÀ-ÖØ-öø-ÿŒœÆæ"
+WORD_RE = re.compile(rf"[{LETTERS}0-9$€£%'-]+")
+ELISION_RE = re.compile(r"^(?:[ljmtsncd]|qu|jusqu|lorsqu|puisqu)'", re.IGNORECASE)
 SENT_RE = re.compile(r"[^.!?]+[.!?]*")
-CONCRETE_RE = re.compile(r"\$\s?\d|\b\d[\d,.]*\b|(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
+CONCRETE_RE = re.compile(r"[$€£]\s?\d|\b\d[\d,.]*\b|(?<![.!?]\s)(?<!^)\b[A-ZÀ-ÖØ-ÞŒÆ][a-zß-öø-ÿœæ]{2,}\b",
+                         re.MULTILINE)
 STOPWORDS = {
-    "the", "a", "an", "and", "or", "but", "if", "of", "to", "in", "on", "for",
-    "with", "that", "this", "it", "is", "are", "was", "were", "be", "been",
-    "you", "your", "i", "my", "me", "we", "our", "they", "them", "he", "she",
-    "so", "just", "not", "no", "do", "did", "does", "have", "has", "had",
-    "will", "can", "at", "as", "by", "from", "out", "up", "off", "one", "all",
+    "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "et", "ou",
+    "mais", "si", "à", "a", "au", "aux", "en", "dans", "sur", "pour", "par",
+    "avec", "que", "qu", "qui", "ce", "c", "ça", "cette", "ces", "est", "sont",
+    "était", "été", "être", "tu", "te", "t", "toi", "ton", "ta", "tes", "vous",
+    "votre", "vos", "je", "j", "moi", "mon", "ma", "mes", "me", "m", "on",
+    "nous", "notre", "nos", "ils", "elles", "il", "elle", "leur", "leurs",
+    "donc", "juste", "pas", "ne", "n", "y", "fait", "faire", "ai", "as", "avez",
+    "avons", "ont", "va", "vais", "peut", "plus", "tout", "tous", "se", "s",
+    # anglais
+    "the", "an", "and", "or", "but", "if", "of", "to", "in", "on", "for",
+    "with", "that", "this", "it", "is", "are", "you", "your", "i", "my", "we",
 }
 
-HOOK_WINDOW = 3.0        # seconds. Past this, the thumb has already decided.
-MAX_BEAT = 4.0           # seconds on one idea with no change on screen.
-ABSTRACT_RUN = 3         # beats in a row with nothing checkable in them.
+HOOK_WINDOW = 3.0        # secondes. Au-delà, le pouce a déjà décidé.
+MAX_BEAT = 4.0           # secondes sur une idée sans changement à l'écran.
+ABSTRACT_RUN = 3         # plans d'affilée sans rien de vérifiable.
 
 
 def words(text):
-    # "$18,000" is one word when it is spoken, so it is one word here too.
-    return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", text))
+    # « 18 000 € » se dit comme un seul nombre, donc c'est un seul mot ici.
+    text = text.replace("’", "'")
+    return WORD_RE.findall(re.sub(r"(?<=\d)[\s\u00a0\u202f.,](?=\d{3}\b)", "", text))
+
+
+def bare(word):
+    """Minuscule, sans élision : « l'argent » -> « argent »."""
+    return ELISION_RE.sub("", word.lower().strip("'"))
 
 
 def pretty(token):
-    """Put the thousands separator back for display."""
-    return re.sub(r"(\d)(?=(\d{3})+$)", r"\1,", token)
+    """Remet l'espace des milliers pour l'affichage."""
+    return re.sub(r"(\d)(?=(\d{3})+$)", r"\1 ", token)
 
 
 def tc(seconds):
@@ -58,7 +74,7 @@ def tc(seconds):
 
 
 def split_beats(raw, wps):
-    """One line is one beat, unless a line is too long to be one."""
+    """Une ligne = un plan, sauf si la ligne est trop longue pour en être un."""
     beats = []
     for line in [l.strip() for l in raw.splitlines()]:
         if not line:
@@ -66,8 +82,8 @@ def split_beats(raw, wps):
         if len(words(line)) / wps <= MAX_BEAT * 1.5:
             beats.append(line)
             continue
-        # Long paragraph: break it at sentence ends so the timings mean
-        # something, and let the report say it was split.
+        # Paragraphe long : on coupe aux fins de phrase pour que les durées
+        # aient un sens.
         parts = [p.strip() for p in SENT_RE.findall(line) if p.strip()]
         buf = ""
         for part in parts:
@@ -82,7 +98,7 @@ def split_beats(raw, wps):
     return beats
 
 
-def analyse(raw, wpm=165, target=None):
+def analyse(raw, wpm=180, target=None):
     wps = wpm / 60.0
     beats = split_beats(raw, wps)
     if not beats:
@@ -113,26 +129,26 @@ def analyse(raw, wpm=165, target=None):
     half = total / 2
     for r in rows:
         if not r["label"] and r["start"] <= half < r["start"] + r["dur"]:
-            r["label"] = "MID"
+            r["label"] = "MILIEU"
 
     notes = []
     if rows[0]["dur"] > HOOK_WINDOW:
-        rows[0]["flags"].append(f"hook runs {rows[0]['dur']:.1f}s, past the {HOOK_WINDOW:.0f}s mark")
-        notes.append(f"Beat 1 takes {rows[0]['dur']:.1f}s to say. Cut it to "
-                     f"{int(HOOK_WINDOW * wps)} words or fewer, or the hook lands after "
-                     "the decision has been made.")
+        rows[0]["flags"].append(f"le hook dure {rows[0]['dur']:.1f}s, au-delà des {HOOK_WINDOW:.0f}s")
+        notes.append(f"Le plan 1 prend {rows[0]['dur']:.1f}s à dire. Descends à "
+                     f"{int(HOOK_WINDOW * wps)} mots maximum, sinon le hook arrive après "
+                     "que le spectateur a déjà décidé.")
     if rows[0]["concrete"] == 0:
-        notes.append("Beat 1 has no number and no name in it. Hooks without something "
-                     "checkable are the ones that get scrolled.")
+        notes.append("Le plan 1 ne contient ni chiffre ni nom. Les hooks sans rien de "
+                     "vérifiable sont ceux qu'on fait défiler.")
 
     for r in rows:
         if r["dur"] > MAX_BEAT:
-            r["flags"].append(f"{r['dur']:.1f}s on one beat")
+            r["flags"].append(f"{r['dur']:.1f}s sur un seul plan")
     long_beats = [r["n"] for r in rows if r["dur"] > MAX_BEAT]
     if long_beats:
-        notes.append(f"Beat(s) {', '.join(map(str, long_beats))} run past {MAX_BEAT:.0f}s. "
-                     "Either split the line or change what is on screen inside it. "
-                     "A static frame is where people leave.")
+        notes.append(f"Plan(s) {', '.join(map(str, long_beats))} au-delà de {MAX_BEAT:.0f}s. "
+                     "Coupe la ligne en deux ou change ce qui est à l'écran pendant. "
+                     "Un plan fixe, c'est là que les gens partent.")
 
     run, start = 0, None
     for r in rows:
@@ -140,31 +156,32 @@ def analyse(raw, wpm=165, target=None):
             run += 1
             start = start if start is not None else r["n"]
             if run == ABSTRACT_RUN:
-                notes.append(f"Beats {start}-{r['n']} have nothing concrete in them. "
-                             "Put a number, a name or a price in one of them.")
+                notes.append(f"Les plans {start} à {r['n']} n'ont rien de concret. "
+                             "Mets un chiffre, un nom ou un prix dans l'un d'eux.")
         else:
             run, start = 0, None
 
-    # Does the last line hand you back to the first one?
-    first = {w.lower() for w in words(rows[0]["text"]) if w.lower() not in STOPWORDS}
-    last = {w.lower() for w in words(rows[-1]["text"]) if w.lower() not in STOPWORDS}
-    loop = sorted(pretty(w) for w in first & last)
+    # La dernière ligne renvoie-t-elle à la première ?
+    first = {bare(w) for w in words(rows[0]["text"]) if bare(w) not in STOPWORDS}
+    last = {bare(w) for w in words(rows[-1]["text"]) if bare(w) not in STOPWORDS}
+    loop = sorted(pretty(w) for w in first & last if w)
     if loop:
-        notes.append(f"Loops: the last beat repeats \"{', '.join(loop[:3])}\" from the hook. "
-                     "Second watches are free reach.")
+        notes.append(f"Boucle : le dernier plan reprend « {', '.join(loop[:3])} » du hook. "
+                     "Les revisionnages, c'est de la portée gratuite.")
     else:
-        notes.append("No loop. The last beat shares no word with the hook, so the video "
-                     "ends flat. Echoing one word from beat 1 is the cheapest replay you get.")
+        notes.append("Pas de boucle. Le dernier plan ne partage aucun mot avec le hook, la "
+                     "vidéo finit à plat. Reprendre un mot du plan 1 est le revisionnage le "
+                     "moins cher qui existe.")
 
     if target:
         delta = total - target
         if abs(delta) <= target * 0.1:
-            notes.append(f"Length is on target ({total:.1f}s against {target}s).")
+            notes.append(f"Durée dans la cible ({total:.1f}s pour {target:g}s visées).")
         elif delta > 0:
-            notes.append(f"{delta:.1f}s over target. Cut about {int(delta * wps)} words.")
+            notes.append(f"{delta:.1f}s de trop. Coupe environ {int(delta * wps)} mots.")
         else:
-            notes.append(f"{-delta:.1f}s under target. Either add {int(-delta * wps)} words "
-                         "or shoot it short. Short is usually right.")
+            notes.append(f"{-delta:.1f}s sous la cible. Ajoute {int(-delta * wps)} mots "
+                         "ou garde-la courte. Court, c'est souvent mieux.")
 
     return {
         "wpm": wpm, "target": target,
@@ -176,8 +193,8 @@ def analyse(raw, wpm=165, target=None):
 
 
 def render(a, out=sys.stdout):
-    head = (f"BEAT SHEET  ·  {a['total_words']} words  ·  ~{a['total_seconds']:.1f}s "
-            f"at {a['wpm']} wpm" + (f"  ·  target {a['target']}s" if a["target"] else ""))
+    head = (f"DÉCOUPAGE  ·  {a['total_words']} mots  ·  ~{a['total_seconds']:.1f}s "
+            f"à {a['wpm']:g} mots/min" + (f"  ·  cible {a['target']:g}s" if a["target"] else ""))
     print("\n" + head, file=out)
     print("=" * max(len(head), 72), file=out)
     for r in a["beats"]:
@@ -192,17 +209,17 @@ def render(a, out=sys.stdout):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Time a Reel script into a beat sheet.")
-    ap.add_argument("input", nargs="?", default="-", help="script file, or - for stdin")
-    ap.add_argument("--wpm", type=float, default=165, help="speaking rate (default 165)")
-    ap.add_argument("--target", type=float, help="target length in seconds")
+    ap = argparse.ArgumentParser(description="Minute un script de Reel en découpage.")
+    ap.add_argument("input", nargs="?", default="-", help="fichier du script, ou - pour stdin")
+    ap.add_argument("--wpm", type=float, default=180, help="débit en mots/minute (180 par défaut)")
+    ap.add_argument("--target", type=float, help="durée visée en secondes")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
     a = analyse(raw, wpm=args.wpm, target=args.target)
     if not a:
-        print("empty script", file=sys.stderr)
+        print("script vide", file=sys.stderr)
         sys.exit(2)
     if args.json:
         print(json.dumps(a, indent=2, ensure_ascii=False))
